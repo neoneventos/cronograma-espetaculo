@@ -120,6 +120,12 @@ button.chk:last-child{border-bottom:0}
 details.fold .fb.okb{background:var(--grs);color:var(--gr)}
 .warnbox{border-color:var(--r);background:var(--rs);color:var(--r);margin:8px 0}
 .chk .q{font:700 13px var(--f-head);color:var(--accent);margin-right:6px}
+.s-g1{--sc:var(--g1);--scs:var(--g1s)}.s-g2{--sc:var(--g2);--scs:var(--g2s)}.s-g3{--sc:var(--g3);--scs:var(--g3s)}.s-g4{--sc:var(--g4);--scs:var(--g4s)}.s-g0{--sc:var(--g0);--scs:var(--g0s)}
+.sgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.schip{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);border-top:4px solid var(--sc);background:var(--surface);color:var(--ink);font:inherit}
+.schip b{display:block;font:700 14px var(--f-head);overflow-wrap:anywhere}.schip .sn{display:block;font-size:12px;color:var(--muted);margin-top:2px}.schip .bar{height:6px}.schip .bar i{background:var(--sc)}
+.sband{margin:20px 0 8px;padding:10px 12px;border-radius:12px;border-left:6px solid var(--sc);background:var(--scs);scroll-margin-top:12px}
+.sband h2{margin:0;font:700 17px var(--f-head);color:var(--sc)}.sbt{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.sbn{font:700 13px var(--f-head);color:var(--sc)}.sband .bar{background:var(--surface)}.sband .bar i{background:var(--sc)}
 button{font:600 14px var(--f-body);padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
 button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .tl{display:grid;grid-template-columns:64px 1fr;gap:4px 12px}
@@ -407,13 +413,31 @@ function chkBar(items,gs){var d=items.filter(function(i){return i.done}).length,
 var CONF=false,CLRING=false;
 function clearAll(){var its=CHK.filter(function(i){return i.kind==='backline'&&i.done}),m={};CONF=false;its.forEach(function(i){m[i.id]=0});setMany(m)}
 function confBox(n){return h('div',{class:'box warnbox',role:'alertdialog'},h('b',null,'Tem certeza que quer limpar tudo?'),h('div',{style:'margin:6px 0 10px'},'Isso vai desmarcar '+n+' '+(n===1?'item conferido':'itens conferidos')+' no checklist, para todas as pessoas que est\u00e3o com ele aberto. N\u00e3o d\u00e1 para desfazer. A lista de itens continua igual, s\u00f3 as marca\u00e7\u00f5es s\u00e3o apagadas.'),h('div',{class:'tbar'},h('button',{type:'button',class:'dgr',onclick:clearAll},'Sim, limpar tudo'),h('button',{type:'button',onclick:function(){CONF=false;render()}},'Cancelar')))}
+var SECT=[['Backline',['Bateria','Percussão','Cordas','Teclas','Violino e flauta'],'g1'],
+ ['Som e técnica',['Microfones e DIs','Pedestais e suportes','Pilhas e acessórios','Cabos','Mesa e operação','Retornos','Gravação','Energia'],'g3'],
+ ['Apoio e logística',['Apoio e logística'],'g4'],
+ ['Recepção e divulgação',['Recepção','Marketing','Filmagem/Fotografia','Social Media'],'g2']];
+function sectorsOf(gs){var used={},out=SECT.map(function(s){var g=gs.filter(function(x){return s[1].indexOf(x[0])>=0});g.forEach(function(x){used[x[0]]=1});return {n:s[0],c:s[2],g:g}});
+  var rest=gs.filter(function(x){return !used[x[0]]});if(rest.length)out.push({n:'Outros',c:'g0',g:rest});
+  out.forEach(function(s){s.its=[].concat.apply([],s.g.map(function(x){return x[1]}));s.d=s.its.filter(function(i){return i.done}).length});
+  return out.filter(function(s){return s.g.length})}
+function secPct(s){return s.its.length?Math.round(100*s.d/s.its.length):0}
+function secStrip(secs){var g=h('div',{class:'sgrid'});
+  secs.forEach(function(s,ix){var f=s.its.length-s.d;
+    var b=h('button',{type:'button',class:'schip s-'+s.c},h('b',null,s.n),h('span',{class:'sn'},f?('faltam '+f+' de '+s.its.length):('\u2713 completo ('+s.its.length+')')),h('div',{class:'bar'},h('i',{style:'width:'+secPct(s)+'%'})));
+    b.onclick=function(){var e=document.getElementById('sec_'+ix);if(e)e.scrollIntoView({behavior:'smooth',block:'start'})};g.appendChild(b)});
+  return g}
 function vCheck(){var m=$('main'),items=CHK.filter(function(i){return i.kind==='backline'});if(!items.length){m.appendChild(none());return}
   var gs=byGroup('backline');m.appendChild(chkBar(items,gs));
   if(CONF){var nd=items.filter(function(i){return i.done}).length;m.appendChild(nd?confBox(nd):h('div',{class:'box'},'N\u00e3o h\u00e1 nenhum item marcado.'));if(!nd)CONF=false}
   m.appendChild(lockBox());
   if(!WERR&&canWrite===false)WERR='acesso somente leitura';
   if(WERR)m.appendChild(h('div',{class:'box warnbox'},'As marca\u00e7\u00f5es n\u00e3o est\u00e3o sendo compartilhadas ('+WERR+'). Elas ficam salvas s\u00f3 neste aparelho e o app tenta de novo ao abrir. Para todos verem, quem marca precisa de acesso de colaborador ao app.'));
-  var any=false;gs.forEach(function(x){var c=chkGroup(x[0],x[1]);if(c){m.appendChild(c);any=true}});if(!any)m.appendChild(none())}
+  var any=false,secs=sectorsOf(gs);m.appendChild(secStrip(secs));
+  secs.forEach(function(s,ix){var cards=[];s.g.forEach(function(x){var c=chkGroup(x[0],x[1]);if(c)cards.push(c)});if(!cards.length)return;any=true;
+    m.appendChild(h('div',{class:'sband s-'+s.c,id:'sec_'+ix},h('div',{class:'sbt'},h('h2',null,s.n),h('span',{class:'sbn'},s.d+'/'+s.its.length)),h('div',{class:'bar'},h('i',{style:'width:'+secPct(s)+'%'}))));
+    cards.forEach(function(c){m.appendChild(c)})});
+  if(!any)m.appendChild(none())}
 function vDia(){var m=$('main');
   m.appendChild(h('div',{class:'card'},h('h2',null,'Linha do tempo'),h('div',{class:'tl',style:'margin-top:10px'},
     [['09:00','Equipe Neon e empresa de luz (Thiago) chegam. Montar praticável com acabamento, depois baterias e backline.'],
