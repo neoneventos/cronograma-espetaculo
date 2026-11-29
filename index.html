@@ -584,6 +584,14 @@ details.feito>summary .t,details.feito>summary .time{text-decoration:line-throug
 .vsw{display:flex;gap:4px;margin-top:10px;padding:3px;border:1px solid var(--line);background:var(--surface);border-radius:999px}
 .vsw button{flex:1;min-width:0;border:0;background:transparent;color:var(--muted);border-radius:999px;padding:8px 10px;font:600 13px inherit;font-family:inherit;cursor:pointer}
 .vsw button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.notrow{margin-top:8px}.notrow .sesb[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+body.notas .search{display:none}
+.nview h2{margin:6px 0 4px}.nview .nintro{font-size:13px;color:var(--muted);margin:0 0 12px}
+.ncard{background:var(--surface);border:1px solid var(--line);border-left-width:5px;border-left-color:var(--live);border-radius:12px;padding:12px 14px;margin:0 0 10px}
+.ncard h3{margin:0 0 6px;font-size:16px}.ncard p{margin:0 0 8px;font-size:15px;line-height:1.4}.ncard .nq{font-size:12px;font-weight:700;color:var(--muted);margin:8px 0 4px;text-transform:uppercase;letter-spacing:.03em}
+.ncard ul{list-style:none;margin:0;padding:0}.ncard li{display:flex;gap:8px;align-items:baseline;padding:3px 0;font-size:14px}.ncard li .time{font-variant-numeric:tabular-nums;font-weight:700;min-width:44px}
+.ncard li.kids .time{color:var(--kids)}.ncard li.ta .time{color:var(--ta)}
+@media print{.notrow{display:none!important}}
 @media print{
   @page{size:A4;margin:12mm}
   html,body{background:#fff!important}
@@ -616,6 +624,7 @@ details.feito>summary .t,details.feito>summary .time{text-decoration:line-throug
   <div class="search"><button type="button" id="qx" class="qx" aria-label="Limpar busca" hidden>×</button><input id="q" type="search" placeholder="Buscar música, pessoa, banda" autocomplete="off" aria-label="Buscar"><details class="filt"><summary>Filtros</summary><div class="fgrid"><select id="fs" aria-label="Sessão"></select><select id="fi" aria-label="Instrumento"></select><select id="fp" aria-label="Pessoa"></select><select id="fd" aria-label="Detalhe"></select><button id="fclear" type="button" hidden>Limpar</button></div></details><div class="results" id="res" hidden></div></div>
   
   <div class="vsw" role="group" aria-label="Tipo de visão"><button type="button" id="vtec" aria-pressed="true">Visão técnica</button><button type="button" id="vpres" aria-pressed="false">Visão apresentadores</button></div>
+  <div class="notrow" id="notrow" hidden><button type="button" class="sesb" id="notbtn" aria-pressed="false">Notas para falar</button></div>
   <div class="sesrow"><button type="button" class="sesb" id="sesbtn">Exportar sessão (recolhida)</button><span id="sesmsg" class="muted"></span></div>
 </header>
 <div id="pfil" class="printonly"></div>
@@ -713,7 +722,7 @@ function timelineCol(key,title){var L=sess(key);if(FM)L=L.filter(function(x){ret
     if(false)body.appendChild(h('div',{class:s.status==='atencao'?'warnbox':'pendbox',text:s.statusNote}));
     d.appendChild(body);li.appendChild(d);ul.appendChild(li)});col.appendChild(ul);return col}
 function legend(){return h('div',{class:'legend'},h('span',{text:'Legenda:'}),h('span',{class:'tag kit',text:'Kit · Guitarra 1/2'}),h('span',{class:'tag type',text:'Violão Nylon / Aço'}),h('span',{class:'tag seat',text:'Sentado, apoio de pé'}),h('span',{class:'tag capo',text:'Capotraste'}),h('span',{class:'tag kb',text:'Teclado · timbre'}),h('span',{class:'tag mic',text:'Mic do backing'}),h('span',{class:'tag nomic',text:'Sem microfone'}),h('span',{text:'Cada pessoa tem a sua linha, com o seu equipamento.'}))}
-function viewCrono(){var v=$('view');v.textContent='';
+function viewCrono(){if(NOTAS&&PRES){viewNotas();return}var v=$('view');v.textContent='';
     var cs=[timelineCol('kids','Kids · 14h'),timelineCol('ta','Teens & Adultos · 17h')].filter(Boolean);cs.forEach(function(c){c.style.marginBottom='10px'});var cw=h('div',{class:'cols'});cs.forEach(function(c){cw.appendChild(c)});v.appendChild(cw)}
 /* sessões */
 function viewSess(key){var v=$('view');v.textContent='';
@@ -853,7 +862,24 @@ function exportSessao(){
   },function(){fim('Não consegui gerar o PDF.')})
 }
 $('sesbtn').addEventListener('click',exportSessao);
-function setPres(v){if(PRES===v)return;PRES=v;$('vtec').setAttribute('aria-pressed',String(!v));$('vpres').setAttribute('aria-pressed',String(v));search()}
+var NOTAS=false;
+var NT=[
+ {t:'Práticas de Banda',p:'Falar sobre as Práticas de Banda: alunos que estão vindo na aula complementar todo sábado, desde o começo do semestre. Nas duas sessões.',ids:['k03','k04','t03','t04','t05']},
+ {t:'Projeto House Band',p:'Falar do projeto House Band: bandas “independentes” da Neon que desenvolvem repertório próprio. Ex.: Viviza e Seus Tesouros, Amplificados, Pulsar e Curto Circuito.',ids:['t06','t09','t08','t21']},
+ {t:'Perfect Strangers e Family & RockRoll',p:'Falar da junção de famílias. Perfect Strangers: famílias e amigos. Family & RockRoll: pais e filhos. Na Family & RockRoll, mencionar as esposas que estão na plateia: Vanessa e Mônica.',ids:['t14','t17']},
+ {t:'Aniversário da Sarah Mantovani · Kids',p:'Falar do aniversário da Sarah Mantovani na música em que ela toca. Puxar o gancho para os aniversariantes do dia.',ids:['k12']},
+ {t:'Aniversário da mãe da Andrezza · Teens & Adultos',p:'Falar do aniversário da mãe da Andrezza, mãe da Mariana Costa, na música em que a Mariana toca. Puxar o gancho para os aniversariantes do dia.',ids:['t11','t12']}];
+function viewNotas(){var v=$('view');v.textContent='';var w=h('div',{class:'nview'});
+  w.appendChild(h('h2',{text:'Notas para falar'}));
+  w.appendChild(h('p',{class:'nintro',text:'Para os apresentadores. Cada nota mostra em quais músicas ela vale.'}));
+  NT.forEach(function(n){var c=h('div',{class:'ncard'});c.appendChild(h('h3',{text:n.t}));c.appendChild(h('p',{text:n.p}));
+    c.appendChild(h('div',{class:'nq',text:'Em quais músicas'}));var ul=h('ul');
+    n.ids.forEach(function(id){var x=S.filter(function(y){return y.id===id})[0];if(!x)return;
+      ul.appendChild(h('li',{class:x.session},h('span',{class:'time',text:x.time}),h('span',{text:(x.session==='kids'?'Kids · ':'T&A · ')+x.title+(x.band?' · '+x.band:'')})))});
+    c.appendChild(ul);w.appendChild(c)});v.appendChild(w)}
+function setNotas(on){NOTAS=!!on&&PRES;var b=$('notbtn');b.setAttribute('aria-pressed',String(NOTAS));document.body.classList.toggle('notas',NOTAS);window.scrollTo(0,0);viewCrono()}
+$('notbtn').addEventListener('click',function(){setNotas(!NOTAS)});
+function setPres(v){if(PRES===v)return;PRES=v;$('notrow').hidden=!v;if(!v&&NOTAS){NOTAS=false;$('notbtn').setAttribute('aria-pressed','false');document.body.classList.remove('notas')}$('vtec').setAttribute('aria-pressed',String(!v));$('vpres').setAttribute('aria-pressed',String(v));search()}
 $('vtec').addEventListener('click',function(){setPres(false)});$('vpres').addEventListener('click',function(){setPres(true)});
 function qxs(){$('qx').hidden=!$('q').value}
 $('q').addEventListener('input',function(){qxs();search()});$('q').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();$('q').blur()}});$('qx').addEventListener('click',function(){$('q').value='';qxs();search();$('q').focus()});initFilters();
