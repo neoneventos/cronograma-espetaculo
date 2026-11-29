@@ -810,29 +810,27 @@ function exportPdf(){
 
 function makeSessaoPdf(){
   var J=window.jspdf.jsPDF,doc=new J({unit:'mm',format:'a4',compress:true});
-  var W=210,H=297,M=12,G=7,CW=(W-2*M-G)/2,TX=14,BOT=H-M-6;
+  var W=210,H=297,M=14,CW=W-2*M,TX=20,BOT=H-M-6;
   var C={kids:{a:[106,60,212],s:[238,232,252],n:'Kids · 14h'},ta:{a:[26,109,206],s:[228,239,252],n:'Teens & Adultos · 17h'}};
-  doc.setTextColor(27,25,48);doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text('Espetáculo Neon',M,M+5);
-  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(98,94,124);doc.text('29/11/2026 · Teatro Martins Pena, SBC',M,M+10);
-  var st=document.querySelector('.stamp');doc.text(st?st.textContent:'',W-M,M+10,{align:'right'});
-  doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(27,25,48);doc.text('Cronograma · visão recolhida (horário e atração)',M,M+15.5);
-  var y0=M+20,sz=9.5,lh=4.3,pad=2.4;
-  function rows(key,fs){doc.setFont('helvetica','bold');doc.setFontSize(fs);var tw=CW-TX-2;return sess(key).map(function(x){var t=T(x.title+(x.band?' · '+x.band:''));var l=doc.splitTextToSize(t,tw);return {x:x,l:l,h:l.length*lh*fs/9.5+2*pad*fs/9.5}})}
-  var R={kids:rows('kids',sz),ta:rows('ta',sz)};
-  var tot=function(a){return a.reduce(function(s,r){return s+r.h},0)};
-  var avail=BOT-y0-10;
-  var f=Math.min(1,avail/Math.max(tot(R.kids),tot(R.ta)));
-  if(f<1){sz=Math.max(6.5,sz*f);R={kids:rows('kids',sz),ta:rows('ta',sz)}}
-  ['kids','ta'].forEach(function(key,ix){var c=C[key],x0=M+ix*(CW+G),y=y0,n=R[key].filter(function(r){return r.x.kind!=='fala'}).length;
-    doc.setFillColor(c.s[0],c.s[1],c.s[2]);doc.rect(x0,y,CW,8,'F');doc.setFillColor(c.a[0],c.a[1],c.a[2]);doc.rect(x0,y,1.4,8,'F');
-    doc.setFont('helvetica','bold');doc.setFontSize(11);doc.setTextColor(c.a[0],c.a[1],c.a[2]);doc.text(c.n,x0+4,y+5.4);
-    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(n+(n===1?' número':' números'),x0+CW-2,y+5.2,{align:'right'});y+=10;
-    R[key].forEach(function(r){var fs=sz;
-      doc.setDrawColor(224,221,237);doc.setLineWidth(0.1);doc.line(x0,y,x0+CW,y);
-      doc.setFont('helvetica','bold');doc.setFontSize(fs);doc.setTextColor(c.a[0],c.a[1],c.a[2]);doc.text(T(r.x.time||'--'),x0+1.5,y+pad*fs/9.5+lh*fs/9.5*0.75);
-      doc.setTextColor(27,25,48);var ty=y+pad*fs/9.5+lh*fs/9.5*0.75;r.l.forEach(function(t){doc.text(t,x0+TX,ty);ty+=lh*fs/9.5});y+=r.h});
-    doc.line(x0,y,x0+CW,y)});
-  doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(140,136,160);doc.text('Documento de uso interno · não divulgar sem autorização da Secretaria',M,H-6);
+  ['kids','ta'].forEach(function(key,ix){var c=C[key];if(ix)doc.addPage();
+    doc.setTextColor(27,25,48);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('Espetáculo Neon',M,M+5);
+    doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(98,94,124);doc.text('29/11/2026 · Teatro Martins Pena, SBC',M,M+10.5);
+    var st=document.querySelector('.stamp');doc.text(st?st.textContent:'',W-M,M+10.5,{align:'right'});
+    var y=M+17,sz=12,lh=5.2,pad=3;
+    function rows(fs){doc.setFont('helvetica','bold');doc.setFontSize(fs);return sess(key).map(function(x){var l=doc.splitTextToSize(T(x.title+(x.band?' · '+x.band:'')),CW-TX-2);return {x:x,l:l,h:l.length*lh*fs/12+2*pad*fs/12}})}
+    var R=rows(sz),tot=R.reduce(function(a,r){return a+r.h},0),avail=BOT-y-12;
+    if(tot>avail){sz=Math.max(7,sz*avail/tot);R=rows(sz)}
+    var n=R.filter(function(r){return r.x.kind!=='fala'}).length;
+    doc.setFillColor(c.s[0],c.s[1],c.s[2]);doc.rect(M,y,CW,10,'F');doc.setFillColor(c.a[0],c.a[1],c.a[2]);doc.rect(M,y,1.6,10,'F');
+    doc.setFont('helvetica','bold');doc.setFontSize(14);doc.setTextColor(c.a[0],c.a[1],c.a[2]);doc.text(c.n,M+5,y+6.8);
+    doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(n+(n===1?' número':' números'),M+CW-2,y+6.6,{align:'right'});y+=12;
+    R.forEach(function(r){var k=sz/12;
+      doc.setDrawColor(224,221,237);doc.setLineWidth(0.1);doc.line(M,y,M+CW,y);
+      var ty=y+pad*k+lh*k*0.75;
+      doc.setFont('helvetica','bold');doc.setFontSize(sz);doc.setTextColor(c.a[0],c.a[1],c.a[2]);doc.text(T(r.x.time||'--'),M+1.5,ty);
+      doc.setTextColor(27,25,48);r.l.forEach(function(t){doc.text(t,M+TX,ty);ty+=lh*k});y+=r.h});
+    doc.line(M,y,M+CW,y);
+    doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(140,136,160);doc.text('Documento de uso interno · não divulgar sem autorização da Secretaria',M,H-6);doc.text('Página '+(ix+1)+' de 2',W-M,H-6,{align:'right'})});
   return {blob:doc.output('blob'),fname:'Espetaculo-Neon-cronograma-recolhido.pdf'}
 }
 function exportSessao(){
